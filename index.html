@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch Thi Đấu Cờ Tướng Hệ Thống - Cô Thùy</title>
+    <!-- Nhúng font chữ Mali dễ thương -->
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Thư viện tạo pháo hoa -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box; 
+        }
+
+        body {
+            font-family: 'Mali', cursive;
+            /* Nền xanh navy tối sang trọng */
+            background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #020617 100%); 
+            color: #f8fafc; 
+            margin: 0;
+            padding: 10px 5px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden; 
+            min-height: 100vh;
+        }
+
+        h1 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffd700; /* Chữ vàng kim loại cực sắc nét */
+            text-transform: uppercase;
+            font-size: clamp(20px, 3.5vw, 60px); 
+            text-align: center;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6), 0 0 25px rgba(255, 215, 0, 0.4), 3px 3px 0px #b45309;
+            margin-bottom: 0;
+            margin-top: 0;
+            font-weight: 900;
+        }
+
+        .subtitle {
+            color: #38bdf8; /* Xanh cyan phát sáng */
+            font-size: clamp(12px, 1.2vw, 20px); 
+            margin-bottom: 1vh; 
+            text-align: center;
+            font-weight: bold;
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(10px);
+            padding: 0.5vh 2vw;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        /* --- QUÂN CỜ TƯỚNG TRÊN TIÊU ĐỀ --- */
+        .title-xiangqi-piece {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5em;
+            height: 1.5em;
+            border-radius: 50%;
+            margin: 0 10px;
+            font-family: 'Arial', sans-serif;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.5), 0 0 20px rgba(255, 215, 0, 0.8);
+            background: radial-gradient(circle at 30% 30%, #fffbeb, #f5deb3); 
+            flex-shrink: 0; 
+        }
+        .red-general {
+            color: #dc2626;
+            border: 3px solid #dc2626;
+        }
+        .black-general {
+            color: #0f172a;
+            border: 3px solid #0f172a;
+        }
+
+        /* --- HIỆU ỨNG NỀN QUÂN CỜ TRÔI --- */
+        .chess-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1; 
+            overflow: hidden;
+            pointer-events: none; 
+        }
+
+        .chess-piece-bg {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.05); /* Quân cờ mờ trên nền tối */
+            font-size: 50px;
+            font-family: 'Arial', sans-serif;
+            font-weight: bold;
+            bottom: -120px;
+            animation: floatUp linear infinite;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; } 
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .p1 { left: 5%; animation-duration: 22s; animation-delay: 0s; font-size: 70px; }
+        .p2 { left: 15%; animation-duration: 28s; animation-delay: 4s; font-size: 90px; }
+        .p3 { left: 25%; animation-duration: 20s; animation-delay: 2s; font-size: 50px; color: rgba(255, 193, 7, 0.1); } 
+        .p4 { left: 35%; animation-duration: 25s; animation-delay: 8s; font-size: 110px; }
+        .p5 { left: 45%; animation-duration: 18s; animation-delay: 1s; font-size: 60px; }
+        .p6 { left: 60%; animation-duration: 24s; animation-delay: 5s; font-size: 80px; color: rgba(255, 193, 7, 0.1); }
+        .p7 { left: 75%; animation-duration: 21s; animation-delay: 0s; font-size: 65px; }
+        .p8 { left: 85%; animation-duration: 26s; animation-delay: 7s; font-size: 100px; }
+        .p9 { left: 92%; animation-duration: 19s; animation-delay: 3s; font-size: 55px; }
+        .p10 { left: 50%; animation-duration: 30s; animation-delay: 6s; font-size: 120px; color: rgba(255, 193, 7, 0.15); }
+
+        /* Khung sơ đồ cây */
+        .bracket-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            width: 99vw; 
+            max-width: 2500px; 
+            min-width: 0;  
+            height: 75vh; 
+            gap: 1.2vw; 
+            margin-top: 2vh; 
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            height: 100%; 
+            min-height: 0; 
+            flex: 1;
+        }
+
+        .col-center {
+            flex: 1.1; 
+            align-items: center;
+            justify-content: center;
+            gap: 1.5vh; 
+            margin-top: 4vh; 
+        }
+
+        /* Hộp trận đấu */
+        .match-box {
+            background-color: rgba(15, 23, 42, 0.85); /* Nền xanh đen mờ */
+            border: 2px solid #0ea5e9; /* Viền neon xanh cyan */
+            border-radius: 12px; 
+            padding: 1vh 0.2vw; 
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.3), inset 0 0 10px rgba(14, 165, 233, 0.1); 
+            text-align: center;
+            position: relative;
+            backdrop-filter: blur(5px);
+        }
+
+        .match-title {
+            font-size: clamp(10px, 0.9vw, 16px); 
+            color: #38bdf8; /* Xanh lơ sáng */
+            margin-bottom: 0.5vh;
+            font-weight: 900;
+            text-shadow: 0 0 5px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Người chơi */
+        .player {
+            /* background-color: #1e3a8a; Sẽ được ghi đè bởi các khối màu rực rỡ bên dưới */
+            padding: 0.8vh 0.2vw; 
+            margin: 0.5vh 0; 
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 900; 
+            font-size: clamp(8px, 0.75vw, 15px); 
+            letter-spacing: -0.3px; 
+            line-height: 1.15;
+            color: #ffffff; 
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8); 
+            border: 2px solid transparent; 
+            min-height: 3vh; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            user-select: none;
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        .player:hover {
+            transform: scale(1.05); 
+            filter: brightness(1.2); 
+            border-color: #ffffff;
+            z-index: 10;
+        }
+
+        .player.empty {
+            background: rgba(255, 255, 255, 0.05); 
+            color: #94a3b8;
+            border: 2px dashed #475569;
+            text-shadow: none;
+            cursor: default;
+            box-shadow: none;
+        }
+        .player.empty:hover {
+            transform: none;
+            box-shadow: none;
+            filter: none;
+        }
+
+        .vs {
+            font-size: clamp(9px, 0.8vw, 14px); 
+            color: #f43f5e; /* Đỏ hồng sáng */
+            font-weight: 900;
+            margin: 0.2vh 0; 
+            text-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
+        }
+
+        .trophy {
+            font-size: clamp(30px, 4vw, 80px); 
+            margin-bottom: 1vh; 
+            line-height: 1; 
+            filter: drop-shadow(0 0 15px gold);
+            animation: floatTrophy 2s ease-in-out infinite alternate; 
+        }
+
+        @keyframes floatTrophy {
+            0% { transform: translateY(0px) scale(1); filter: drop-shadow(0 0 15px gold); }
+            100% { transform: translateY(-5px) scale(1.05); filter: drop-shadow(0 0 30px #ffea00); }
+        }
+
+        /* --- KIỂU DÁNG RIÊNG CHO KHU VỰC NHÀ VÔ ĐỊCH --- */
+        .champion-wrap {
+            margin-top: 2vh; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .champion-medal {
+            font-size: clamp(35px, 4.5vw, 90px); 
+            margin-bottom: -1.5vh; 
+            z-index: 2;
+            filter: drop-shadow(0 0 20px gold);
+            animation: pulseMedal 1.2s infinite alternate;
+        }
+
+        @keyframes pulseMedal {
+            0% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 15px #ffd700); }
+            100% { transform: scale(1.1) translateY(-5px); filter: drop-shadow(0 0 35px #ffea00); }
+        }
+
+        #champ {
+            font-size: clamp(14px, 1.5vw, 30px); 
+            padding: 1.5vh 2vw; 
+            border-radius: 20px; 
+            min-width: 20vw; 
+            width: max-content; 
+            font-weight: 900; 
+            text-align: center; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.6), inset 0 0 15px rgba(255,255,255,0.4) !important;
+            background: linear-gradient(135deg, #f59e0b, #b45309) !important; 
+            color: #ffffff !important; 
+            border: 3px solid #fbbf24 !important;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8) !important;
+            z-index: 1;
+        }
+
+        #champ.empty {
+            background: rgba(255, 255, 255, 0.1) !important; 
+            color: rgba(255, 255, 255, 0.3) !important; 
+            border: 3px dashed rgba(255, 255, 255, 0.2) !important;
+            box-shadow: none !important;
+            min-width: 180px; 
+            width: auto;
+            text-shadow: none !important;
+        }
+
+        /* Hiệu ứng nhấp nháy xướng tên cho người chiến thắng */
+        .flash-winner {
+            animation: flashingGlow 0.6s infinite alternate !important;
+            border: 3px solid #38bdf8 !important;
+            z-index: 10;
+        }
+
+        @keyframes flashingGlow {
+            0% { box-shadow: 0 0 5px #38bdf8; transform: scale(1); background-color: #1e40af; color: #ffffff; }
+            100% { box-shadow: 0 0 25px #0ea5e9, 0 0 15px #38bdf8; transform: scale(1.15); background-color: #0284c7; color: #ffffff; }
+        }
+
+        /* Popup thông báo kết quả từng trận đấu */
+        #winnerModal {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); 
+            align-items: center; 
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: linear-gradient(45deg, #b71c1c, #ff1744, #ff5252, #d50000, #b71c1c);
+            background-size: 300% 300%;
+            padding: 40px 60px; 
+            border-radius: 30px; 
+            text-align: center;
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bgShift 4s ease infinite;
+            box-shadow: 0 0 50px rgba(255, 23, 68, 0.8); 
+            border: 5px solid #ffd700; 
+        }
+
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .modal-content h2 { 
+            color: #ffffff; 
+            font-size: 3.8em; 
+            margin: 15px 0; 
+            text-transform: uppercase;
+            animation: textGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes textGlow {
+            0% { text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #ffd700; transform: scale(1); }
+            100% { text-shadow: 0 0 20px #fff, 0 0 30px #ffea00, 0 0 40px #ff9800; transform: scale(1.08); color: #fffde7; }
+        }
+
+        .modal-content p { 
+            font-size: 1.5em; 
+            color: #ffffff; 
+            font-weight: 600;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        #modalSubtitle {
+            color: #ffd700;
+            font-size: 1.8em;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+        }
+
+        .close-btn {
+            margin-top: 25px; 
+            padding: 12px 30px; 
+            font-family: 'Mali', cursive; 
+            font-size: 1.2em; font-weight: bold;
+            background: #fff; 
+            color: #d81b60;
+            border: 2px solid #d81b60; 
+            border-radius: 20px; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .close-btn:hover { 
+            background: #e65100; 
+            color: white;
+            transform: translateY(-2px);
+            border-color: #e65100;
+        }
+
+        @keyframes popUp {
+            0% { transform: scale(0.3) translateY(100px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* --- CHẾ ĐỘ BẢNG SIÊU VÔ ĐỊCH (ĐỎ RỰC RỠ & SIÊU TO) --- */
+        @keyframes popUpChampion {
+            0% { transform: scale(0.3) translateY(100px); opacity: 0; }
+            100% { transform: scale(1.3) translateY(0); opacity: 1; } 
+        }
+
+        .champion-modal {
+            animation: popUpChampion 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bgShift 4s ease infinite !important;
+            border: 8px solid #ffd700 !important; 
+            box-shadow: 0 0 80px rgba(255, 23, 68, 0.9), 0 0 40px rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .champion-modal h2 {
+            font-size: 5.5em !important; 
+            color: #ffffff !important;
+        }
+
+        .champion-modal p {
+            font-size: 1.8em !important;
+        }
+
+        .champion-modal #modalSubtitle {
+            font-size: 2.2em !important;
+            color: #ffd700 !important;
+        }
+        
+        /* Trang trí màu sắc cho nhánh trái phải - Các khung đồng loạt sử dụng màu gradient rực rỡ để nổi bật tương phản 100% trên nền Xanh Navy */
+        .col-1 .player { background: linear-gradient(135deg, #7e22ce, #a855f7); border: 1px solid #d8b4fe; box-shadow: 0 0 10px rgba(168,85,247,0.6); } /* Nhánh Tím gradient */
+        .col-7 .player { background: linear-gradient(135deg, #be185d, #ec4899); border: 1px solid #fbcfe8; box-shadow: 0 0 10px rgba(236,72,153,0.6); } /* Nhánh Hồng gradient */
+        .col-2 .player { background: linear-gradient(135deg, #047857, #10b981); border: 1px solid #6ee7b7; box-shadow: 0 0 10px rgba(16,185,129,0.6); } /* Nhánh Xanh lá gradient */
+        .col-6 .player { background: linear-gradient(135deg, #b45309, #f59e0b); border: 1px solid #fcd34d; box-shadow: 0 0 10px rgba(245,158,11,0.6); } /* Nhánh Vàng cam gradient */
+        .col-center .player { background: linear-gradient(135deg, #0369a1, #0ea5e9); border: 1px solid #7dd3fc; box-shadow: 0 0 10px rgba(14,165,233,0.6); font-size: clamp(8px, 0.8vw, 15px); } /* Cột Chung kết Cyan */
+
+        /* --- NÚT BẤM VÀ BẢNG XẾP HẠNG --- */
+        .btn-leaderboard {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #ffd700, #ffb300);
+            color: #b71c1c;
+            font-family: 'Mali', cursive;
+            font-size: 1.2em;
+            font-weight: 900;
+            padding: 12px 25px;
+            border: 4px solid #fff;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            z-index: 100;
+            transition: all 0.3s ease;
+            animation: pulseBtn 2s infinite alternate;
+        }
+
+        .btn-leaderboard:hover {
+            transform: scale(1.1);
+            background: linear-gradient(135deg, #ffea00, #ffc107);
+        }
+
+        @keyframes pulseBtn {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        /* --- BẢNG XẾP HẠNG (THIẾT KẾ LẠI FULL MÀN HÌNH & NẠP ẢNH NGOÀI) --- */
+        #leaderboardModal {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); 
+            align-items: center; 
+            justify-content: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        .lb-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-image: url('bảng vàng cờ tướng.jpg'); /* Đuôi .jpg theo ảnh mới của cô */
+            background-size: 100% 100%; 
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .lb-overlay-names {
+            position: absolute;
+            /* Căn chỉnh lại để lọt vào lề phải, đẩy nhích lên một chút cho ngay ngắn */
+            top: 36.5%; 
+            left: 41%; /* Nhích nhẹ sang trái một xíu để sát chữ Hạng 1 hơn */
+            width: 37%; /* Thu hẹp chiều rộng khung lại để tuyệt đối không trườn ra khỏi viền trắng bên phải */
+            height: 42%; 
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around; 
+            align-items: flex-start; 
+        }
+
+        .lb-name-item {
+            font-size: clamp(15px, 2.5vw, 42px); /* Tinh chỉnh nhỏ lại một xíu để tên 4 chữ vừa vặn gọn gàng */
+            font-weight: 900;
+            color: #009900; /* Màu XANH LÁ tươi sáng */
+            font-family: 'Mali', cursive; /* Font chữ dễ thương Mali */
+            text-transform: uppercase;
+            /* Bóng mờ chữ nhẹ nhàng */
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3); 
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis; 
+            width: 100%; 
+            line-height: 1.4; /* TĂNG KHOẢNG CÁCH DÒNG ĐỂ BẢO VỆ DẤU TIẾNG VIỆT KHỎI BỊ CẮT */
+            padding-top: 5px; /* TĂNG ĐỆM PHÍA TRÊN ĐỂ DẤU MŨ, DẤU NGÃ CÓ KHÔNG GIAN */
+            padding-bottom: 5px; /* Bảo vệ thêm phần đuôi của chữ cái (như chữ Q) */
+            padding-left: 10px;
+        }
+
+        #lb-cons {
+            /* Đẩy riêng dòng giải Khuyến Khích sang phải để né chữ gốc trên ảnh */
+            margin-left: 18%; 
+            /* BẮT BUỘC: Cắt bớt chiều rộng tương ứng với đoạn đẩy đi để không bị tràn viền phải */
+            width: 82%; 
+        }
+
+        .lb-close-btn {
+            position: absolute;
+            top: 20px; 
+            right: 20px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #d32f2f;
+            color: #fff;
+            font-size: 1.5em;
+            font-weight: bold;
+            border: 3px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.2s;
+            z-index: 10;
+        }
+        .lb-close-btn:hover { background: #b71c1c; transform: scale(1.1); }
+
+        /* --- NÚT VÀ MODAL GIẢI TRIỂN VỌNG (ĐÃ TINH GỌN LẠI THÀNH ICON) --- */
+        .btn-prospect {
+            position: fixed;
+            top: 25px;
+            left: 25px;
+            background: linear-gradient(135deg, #4ade80, #16a34a);
+            color: #ffffff;
+            font-size: 1.8em; /* Tăng kích thước icon */
+            width: 55px; /* Giới hạn thành hình tròn nhỏ */
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0; /* Xóa khoảng trống thừa */
+            border: 3px solid #fff;
+            border-radius: 50%; /* Bo tròn hoàn toàn */
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(22, 163, 74, 0.5);
+            z-index: 100;
+            transition: all 0.3s ease;
+            animation: pulseBtnProspect 2s infinite alternate;
+        }
+
+        .btn-prospect:hover {
+            transform: scale(1.1);
+            background: linear-gradient(135deg, #86efac, #22c55e);
+        }
+
+        @keyframes pulseBtnProspect {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        #prospectModal {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); 
+            align-items: center; 
+            justify-content: center;
+            z-index: 2500;
+            flex-direction: column;
+        }
+
+        .prospect-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-image: url('Giải triển vọng cờ tướng.png'); /* Đổi tên mặc định */
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Thêm lại thanh công cụ điều khiển cỡ chữ và tải ảnh */
+        .floating-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .btn-control {
+            font-family: 'Mali', cursive;
+            font-weight: 900;
+            font-size: 1.1em;
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 3px solid #fff;
+            background: #d32f2f;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .btn-control:hover {
+            background: #b71c1c;
+            transform: scale(1.1);
+        }
+
+        /* Ô nhập liệu được thiết kế lại dùng thẻ <input> */
+        #prospectNameInput {
+            position: absolute;
+            /* Căn giữa tuyệt đối và mở rộng tối đa chiều cao để không bị "gọt" mất dấu tiếng Việt */
+            top: 50%; 
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%; 
+            height: 50%; /* Tăng chiều cao lên 50% để chữ có không gian hiển thị dấu */
+            
+            text-align: center;
+            color: #009900; /* Đổi sang màu XANH LÁ tươi sáng, đồng bộ với Bảng Vàng */
+            font-size: 150px; /* Chữ siêu to khổng lồ mặc định */
+            font-weight: 900;
+            text-transform: uppercase;
+            font-family: 'Mali', cursive;
+            
+            background: transparent;
+            border: 2px dashed transparent; /* Ẩn viền khi bình thường */
+            border-radius: 10px;
+            outline: none;
+            /* Viền trắng dày và bóng đổ để tạo hiệu ứng nổi 3D */
+            text-shadow: 3px 3px 0px #fff, -2px -2px 0px #fff, 2px -2px 0px #fff, -2px 2px 0px #fff, 5px 5px 15px rgba(0,0,0,0.5); 
+            transition: border 0.2s, background 0.2s;
+        }
+
+        #prospectNameInput:focus, #prospectNameInput:hover {
+            border: 2px dashed rgba(213, 0, 0, 0.4); /* Hiện viền nhạt để cô dễ bấm vào */
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        #prospectNameInput::placeholder {
+            color: rgba(213, 0, 0, 0.4);
+            text-transform: uppercase;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Thay đổi nút thành icon cái cây -->
+    <button class="btn-prospect" onclick="showProspectModal()" title="Giải Triển Vọng">🌱</button>
+    <button class="btn-leaderboard" onclick="showLeaderboard()">🏆 Bảng Vàng</button>
+
+    <div class="chess-bg">
+        <div class="chess-piece-bg p1">帥</div>
+        <div class="chess-piece-bg p2">將</div>
+        <div class="chess-piece-bg p3">車</div>
+        <div class="chess-piece-bg p4">馬</div>
+        <div class="chess-piece-bg p5">炮</div>
+        <div class="chess-piece-bg p6">象</div>
+        <div class="chess-piece-bg p7">士</div>
+        <div class="chess-piece-bg p8">卒</div>
+        <div class="chess-piece-bg p9">兵</div>
+        <div class="chess-piece-bg p10">相</div>
+    </div>
+
+    <h1>
+        <span class="title-xiangqi-piece red-general">帥</span>
+        <span style="display: flex; flex-direction: column; align-items: center; line-height: 1.2;">
+            <span>LỊCH THI ĐẤU MÔN CỜ TƯỚNG</span>
+            <span style="font-size: 0.85em; color: #fde047; margin-top: 5px; text-shadow: 0 0 10px rgba(253, 224, 71, 0.5);">HỆ THỐNG GD HOA SEN</span>
+        </span>
+        <span class="title-xiangqi-piece black-general">將</span>
+    </h1>
+    <div class="subtitle">👉 Click vào tên học sinh chiến thắng để tự động đưa bạn ấy vào vòng trong! 🐸</div>
+
+    <div class="bracket-container">
+        <!-- CỘT 1: VÒNG LOẠI (TRÁI) -->
+        <div class="column col-1">
+            <div class="match-box">
+                <div class="match-title">Trận 1 - 8h00 (Bàn 5)</div>
+                <div class="player" id="t1_p1" data-name="Trần Anh Tuấn" data-class="8A3 (CS2)" onclick="win('t1_p1', 't9_p1')">Trần Anh Tuấn - 8A3 (CS2)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t1_p2" data-name="Lê Quốc Huy" data-class="12A3 (CS1)" onclick="win('t1_p2', 't9_p1')">Lê Quốc Huy - 12A3 (CS1)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 2 - 8h00 (Bàn 6)</div>
+                <div class="player" id="t2_p1" data-name="Nguyễn Tuấn Anh" data-class="11DA7 (CS4)" onclick="win('t2_p1', 't9_p2')">Nguyễn Tuấn Anh - 11DA7 (CS4)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t2_p2" data-name="Nguyễn Phan Tiến Dũng" data-class="10A5 (CS2)" onclick="win('t2_p2', 't9_p2')">Nguyễn Phan Tiến Dũng - 10A5 (CS2)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 5 - 8h30 (Bàn 5)</div>
+                <div class="player" id="t5_p1" data-name="Lương Văn Nghĩa" data-class="12A12 (CS3)" onclick="win('t5_p1', 't10_p1')">Lương Văn Nghĩa - 12A12 (CS3)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t5_p2" data-name="Nguyễn Gia Hưng" data-class="12A3 (CS1)" onclick="win('t5_p2', 't10_p1')">Nguyễn Gia Hưng - 12A3 (CS1)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 6 - 8h30 (Bàn 6)</div>
+                <div class="player" id="t6_p1" data-name="Lê Tất Quân" data-class="10DA8 (CS4)" onclick="win('t6_p1', 't10_p2')">Lê Tất Quân - 10DA8 (CS4)</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t6_p2" data-name="(Trống)" data-class="" onclick="win('t6_p2', 't10_p2')">(Trống)</div>
+            </div>
+        </div>
+
+        <!-- CỘT 2: TỨ KẾT (TRÁI) -->
+        <div class="column col-2">
+            <div class="match-box" style="margin-top: 8vh; margin-bottom: 20vh;">
+                <div class="match-title">Trận 9 (Tứ Kết 1) - 9h00 (Bàn 5)</div>
+                <div class="player empty" id="t9_p1" data-name="" data-class="" onclick="win('t9_p1', 't13_p1')">Chờ Trận 1...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t9_p2" data-name="" data-class="" onclick="win('t9_p2', 't13_p1')">Chờ Trận 2...</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 10 (Tứ Kết 3) - 9h00 (Bàn 6)</div>
+                <div class="player empty" id="t10_p1" data-name="" data-class="" onclick="win('t10_p1', 't13_p2')">Chờ Trận 5...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t10_p2" data-name="" data-class="" onclick="win('t10_p2', 't13_p2')">Chờ Trận 6...</div>
+            </div>
+        </div>
+
+        <!-- CỘT 3: BÁN KẾT (TRÁI) -->
+        <div class="column col-3">
+            <div class="match-box">
+                <div class="match-title">Trận 13 (Bán Kết 1) - 9h45 (Bàn 5)</div>
+                <div class="player empty" id="t13_p1" data-name="" data-class="" onclick="win('t13_p1', 'ck_p1')">Thắng Tứ Kết 1</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t13_p2" data-name="" data-class="" onclick="win('t13_p2', 'ck_p1')">Thắng Tứ Kết 3</div>
+            </div>
+        </div>
+
+        <!-- CỘT 4: CHUNG KẾT (GIỮA) -->
+        <div class="column col-center">
+            <div class="trophy">🏆</div>
+            <div class="match-box" style="border-color: #ffd700; background-color: rgba(69, 26, 3, 0.85); box-shadow: 0 0 25px rgba(255, 215, 0, 0.3); border-width: 2px; margin-top: 2vh;">
+                <div class="match-title" style="color: #fbbf24; font-size: clamp(12px, 1.1vw, 20px); text-shadow: 0 0 10px rgba(251,191,36,0.6);">CHUNG KẾT - 10h15 (Bàn 5)</div>
+                <div class="player empty" id="ck_p1" data-name="" data-class="" onclick="win('ck_p1', 'champ')">Đại diện Nhánh Trái</div>
+                <div class="vs" style="font-size: clamp(10px, 0.9vw, 16px);">⚔️ VS ⚔️</div>
+                <div class="player empty" id="ck_p2" data-name="" data-class="" onclick="win('ck_p2', 'champ')">Đại diện Nhánh Phải</div>
+            </div>
+            
+            <div class="champion-wrap">
+                <div class="champion-medal">🥇</div>
+                <div class="match-title" style="color: #ffd700; font-size: clamp(14px, 1.3vw, 22px); text-shadow: 1px 1px 4px rgba(0,0,0,0.8), 0 0 15px rgba(255,215,0,0.8); margin-bottom: 0.5vh;">NHÀ VÔ ĐỊCH</div>
+                <div class="player empty champ-box" id="champ" onclick="win('champ')">???</div>
+            </div>
+
+            <!-- MỚI: TRẬN TRANH HẠNG 3 VÀ GIẢI KHUYẾN KHÍCH -->
+            <div class="match-box" style="border-color: #fb923c; background-color: rgba(67, 20, 7, 0.85); box-shadow: 0 0 20px rgba(251, 146, 60, 0.3); border-width: 2px; margin-top: 3vh;">
+                <div class="match-title" style="color: #fed7aa; font-size: clamp(11px, 1vw, 18px); text-shadow: 0 0 10px rgba(254, 215, 170, 0.6);">TRANH HẠNG 3 - 10h15 (Bàn 6)</div>
+                <div class="player empty" id="th3_p1" data-name="" data-class="" onclick="win('th3_p1', 'bronze_champ')">Thua Bán Kết 1</div>
+                <div class="vs" style="font-size: clamp(9px, 0.8vw, 14px);">⚔️ VS ⚔️</div>
+                <div class="player empty" id="th3_p2" data-name="" data-class="" onclick="win('th3_p2', 'bronze_champ')">Thua Bán Kết 2</div>
+            </div>
+            <div style="margin-top: 1vh; display: flex; flex-direction: column; align-items: center;">
+                 <div class="player empty" id="bronze_champ" style="min-width: 12vw; font-size: clamp(13px, 1.2vw, 22px); font-weight: 900; padding: 1.2vh 2vw; border-radius: 15px; text-align: center; border: 3px solid #fdba74; box-shadow: 0 0 20px rgba(249, 115, 22, 0.6), inset 0 0 10px rgba(255,255,255,0.3); background: linear-gradient(135deg, #ea580c, #7c2d12); color: #ffffff; cursor: pointer; text-shadow: 1px 1px 3px rgba(0,0,0,0.8);" onclick="win('bronze_champ')">🥉 Người hạng 3</div>
+            </div>
+        </div>
+
+        <!-- CỘT 5: BÁN KẾT (PHẢI) -->
+        <div class="column col-5">
+            <div class="match-box">
+                <div class="match-title">Trận 14 (Bán Kết 2) - 9h45 (Bàn 6)</div>
+                <div class="player empty" id="t14_p1" data-name="" data-class="" onclick="win('t14_p1', 'ck_p2')">Thắng Tứ Kết 2</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t14_p2" data-name="" data-class="" onclick="win('t14_p2', 'ck_p2')">Thắng Tứ Kết 4</div>
+            </div>
+        </div>
+
+        <!-- CỘT 6: TỨ KẾT (PHẢI) -->
+        <div class="column col-6">
+            <div class="match-box" style="margin-top: 8vh; margin-bottom: 20vh;">
+                <div class="match-title">Trận 11 (Tứ Kết 2) - 9h00 (Bàn 7)</div>
+                <div class="player empty" id="t11_p1" data-name="" data-class="" onclick="win('t11_p1', 't14_p1')">Chờ Trận 3...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t11_p2" data-name="" data-class="" onclick="win('t11_p2', 't14_p1')">Chờ Trận 4...</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 12 (Tứ Kết 4) - 9h00 (Bàn 8)</div>
+                <div class="player empty" id="t12_p1" data-name="" data-class="" onclick="win('t12_p1', 't14_p2')">Chờ Trận 7...</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t12_p2" data-name="" data-class="" onclick="win('t12_p2', 't14_p2')">Chờ Trận 8...</div>
+            </div>
+        </div>
+
+        <!-- CỘT 7: VÒNG LOẠI (PHẢI) -->
+        <div class="column col-7">
+            <div class="match-box">
+                <div class="match-title">Trận 3 - 8h00 (Bàn 7)</div>
+                <div class="player" id="t3_p1" data-name="Tăng Minh Trung" data-class="12A2 (CS1)" onclick="win('t3_p1', 't11_p1')">Tăng Minh Trung - 12A2 (CS1)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t3_p2" data-name="Phạm Trần Tiến Dũng" data-class="11A4 (CS2)" onclick="win('t3_p2', 't11_p1')">Phạm Trần Tiến Dũng - 11A4 (CS2)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 4 - 8h00 (Bàn 8)</div>
+                <div class="player" id="t4_p1" data-name="Đào Trọng Lâm" data-class="8A2 (CS2)" onclick="win('t4_p1', 't11_p2')">Đào Trọng Lâm - 8A2 (CS2)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t4_p2" data-name="Phạm Quang Huy" data-class="11A10 (CS3)" onclick="win('t4_p2', 't11_p2')">Phạm Quang Huy - 11A10 (CS3)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 7 - 8h30 (Bàn 7)</div>
+                <div class="player" id="t7_p1" data-name="Trịnh Đức Yên Vinh" data-class="12A3 (CS1)" onclick="win('t7_p1', 't12_p1')">Trịnh Đức Yên Vinh - 12A3 (CS1)</div>
+                <div class="vs">VS</div>
+                <div class="player" id="t7_p2" data-name="Nguyễn Trần Nhật Nam" data-class="12A10 (CS3)" onclick="win('t7_p2', 't12_p1')">Nguyễn Trần Nhật Nam - 12A10 (CS3)</div>
+            </div>
+            <div class="match-box">
+                <div class="match-title">Trận 8 - 8h30 (Bàn 8)</div>
+                <div class="player" id="t8_p1" data-name="Lâm Anh Hùng" data-class="12A10 (CS3)" onclick="win('t8_p1', 't12_p2')">Lâm Anh Hùng - 12A10 (CS3)</div>
+                <div class="vs">VS</div>
+                <div class="player empty" id="t8_p2" data-name="(Trống)" data-class="" onclick="win('t8_p2', 't12_p2')">(Trống)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Popup khi có người thắng từng trận -->
+    <div id="winnerModal">
+        <div class="modal-content">
+            <p id="modalSubtitle">🎉 XIN CHÚC MỪNG CỜ THỦ 🎉</p>
+            <h2 id="winnerText">Tên Học Sinh</h2>
+            <p id="winnerClass" style="color: #fff9c4;">đến từ lớp ... đã giành chiến thắng!</p>
+            <button class="close-btn" onclick="closeModal()">Tiếp Tục Giải Đấu ♟️</button>
+        </div>
+    </div>
+
+    <!-- MODAL BẢNG XẾP HẠNG TỰ ĐỘNG (ĐÃ CẬP NHẬT CẤU TRÚC MỚI) -->
+    <div id="leaderboardModal">
+        <div class="lb-wrapper" id="lbWrapper">
+            <button class="lb-close-btn" onclick="closeLeaderboard()" style="z-index: 100;">X</button>
+            <div class="lb-overlay-names">
+                <div class="lb-name-item" id="lb-gold">Đang chờ kết quả...</div>
+                <div class="lb-name-item" id="lb-silver">Đang chờ kết quả...</div>
+                <div class="lb-name-item" id="lb-bronze">Đang chờ kết quả...</div>
+                <div class="lb-name-item" id="lb-cons">Đang chờ kết quả...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GIẢI TRIỂN VỌNG (ĐÃ XÓA NÚT LỆNH, TRẢ LẠI GIAO DIỆN SẠCH MỊN) -->
+    <div id="prospectModal">
+        <div class="prospect-wrapper" id="prospectWrapper">
+            <button class="lb-close-btn" onclick="closeProspectModal()" style="z-index: 100;">X</button>
+            
+            <!-- Ô text input tự động thu nhỏ nếu chữ dài -->
+            <input type="text" id="prospectNameInput" placeholder="NHẬP TÊN..." spellcheck="false" autocomplete="off">
+        </div>
+    </div>
+
+    <script>
+        function win(clickedSlotId, nextSlotId) {
+            let clickedEl = document.getElementById(clickedSlotId);
+            let name = clickedEl.getAttribute('data-name');
+            let className = clickedEl.getAttribute('data-class');
+
+            if (!name) return;
+
+            // Tính năng tự động đưa người thua ở Bán Kết xuống đá Trận Tranh Hạng 3
+            if (clickedSlotId === 't13_p1' || clickedSlotId === 't13_p2') {
+                let loserId = (clickedSlotId === 't13_p1') ? 't13_p2' : 't13_p1';
+                let loserEl = document.getElementById(loserId);
+                if (loserEl && loserEl.getAttribute('data-name')) {
+                    let th3_p1 = document.getElementById('th3_p1');
+                    th3_p1.innerText = loserEl.getAttribute('data-name') + " (" + loserEl.getAttribute('data-class') + ")";
+                    th3_p1.setAttribute('data-name', loserEl.getAttribute('data-name'));
+                    th3_p1.setAttribute('data-class', loserEl.getAttribute('data-class'));
+                    th3_p1.classList.remove('empty');
+                }
+            }
+            if (clickedSlotId === 't14_p1' || clickedSlotId === 't14_p2') {
+                let loserId = (clickedSlotId === 't14_p1') ? 't14_p2' : 't14_p1';
+                let loserEl = document.getElementById(loserId);
+                if (loserEl && loserEl.getAttribute('data-name')) {
+                    let th3_p2 = document.getElementById('th3_p2');
+                    th3_p2.innerText = loserEl.getAttribute('data-name') + " (" + loserEl.getAttribute('data-class') + ")";
+                    th3_p2.setAttribute('data-name', loserEl.getAttribute('data-name'));
+                    th3_p2.setAttribute('data-class', loserEl.getAttribute('data-class'));
+                    th3_p2.classList.remove('empty');
+                }
+            }
+
+            let allPlayers = document.querySelectorAll('.player');
+            allPlayers.forEach(p => p.classList.remove('flash-winner'));
+
+            if(nextSlotId) {
+                let nextEl = document.getElementById(nextSlotId);
+                nextEl.innerText = name + " (" + className + ")";
+                nextEl.setAttribute('data-name', name);
+                nextEl.setAttribute('data-class', className);
+                nextEl.classList.remove('empty'); 
+                nextEl.classList.add('flash-winner');
+            } else if (clickedSlotId === 'champ') {
+                clickedEl.classList.add('flash-winner');
+            }
+
+            fireConfetti();
+            announceWinner(name, className, nextSlotId);
+        }
+
+        var currentAudio = null;
+
+        const audioMap = {
+            "Trần Anh Tuấn": "Trần Anh Tuấn.mp3",
+            "Lê Quốc Huy": "Lê Quốc Huy.mp3",
+            "Nguyễn Tuấn Anh": "Nguyễn Tuấn Anh.mp3",
+            "Nguyễn Phan Tiến Dũng": "Nguyễn Phan Tiến Dũng.mp3",
+            "Lương Văn Nghĩa": "Lương Văn Nghĩa.mp3",
+            "Nguyễn Gia Hưng": "Nguyễn Gia Hưng.mp3",
+            "Lê Tất Quân": "Lê Tất Quân.mp3",
+            "Tăng Minh Trung": "Tăng Minh Trung.mp3",
+            "Phạm Trần Tiến Dũng": "Phạm Trần Tiến Dũng.mp3",
+            "Đào Trọng Lâm": "Đào Trọng Lâm.mp3",
+            "Phạm Quang Huy": "Phạm Quang Huy.mp3",
+            "Trịnh Đức Yên Vinh": "Trịnh Đức Yên Vinh.mp3",
+            "Nguyễn Trần Nhật Nam": "Nguyễn Trần Nhật Nam.mp3",
+            "Lâm Anh Hùng": "Lâm Anh Hùng.mp3"
+        };
+
+        function announceWinner(name, className, nextSlotId) {
+            document.getElementById('winnerText').innerText = name;
+            
+            document.getElementById('winnerClass').innerText = className ? "đến từ lớp " + className + " đã giành chiến thắng! 🏆" : "đã giành chiến thắng! 🏆";
+            
+            let modalContent = document.querySelector('#winnerModal .modal-content');
+
+            if(nextSlotId === 'champ') {
+                document.getElementById('modalSubtitle').innerText = "🏆 XIN CHÚC MỪNG NHÀ VÔ ĐỊCH 🏆";
+                modalContent.classList.add('champion-modal'); 
+            } else {
+                document.getElementById('modalSubtitle').innerText = "🎉 XIN CHÚC MỪNG CỜ THỦ 🎉";
+                modalContent.classList.remove('champion-modal'); 
+            }
+
+            document.getElementById('winnerModal').style.display = 'flex';
+
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+
+            let fileName = audioMap[name] || (name + ".mp3");
+            currentAudio = new Audio(fileName);
+            
+            currentAudio.play().catch(function(error) {
+                console.log("Không tìm thấy file âm thanh trên web. Khi cô chạy trên máy tính và để chung thư mục sẽ chạy bình thường nhé!");
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('winnerModal').style.display = 'none';
+            if (currentAudio) {
+                currentAudio.pause();
+            }
+        }
+
+        function fireConfetti() {
+            var duration = 3000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff'],
+                    zIndex: 3000
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff'],
+                    zIndex: 3000
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        var endlessConfettiInterval;
+
+        function startEndlessConfetti() {
+            if (endlessConfettiInterval) clearInterval(endlessConfettiInterval);
+            
+            endlessConfettiInterval = setInterval(function() {
+                confetti({
+                    particleCount: 15,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0, y: 0.8 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff'],
+                    zIndex: 3000
+                });
+                confetti({
+                    particleCount: 15,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1, y: 0.8 },
+                    colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff'],
+                    zIndex: 3000
+                });
+            }, 250); 
+        }
+
+        function stopEndlessConfetti() {
+            if (endlessConfettiInterval) {
+                clearInterval(endlessConfettiInterval);
+                endlessConfettiInterval = null;
+            }
+            confetti.reset(); 
+        }
+        
+        function getPlayerInfoOnlyName(slotId) {
+            let el = document.getElementById(slotId);
+            if (!el || el.classList.contains('empty') || !el.getAttribute('data-name')) return null;
+            return el.getAttribute('data-name'); 
+        }
+
+        function showLeaderboard() {
+            let gold = getPlayerInfoOnlyName('champ');
+            let ck1 = getPlayerInfoOnlyName('ck_p1');
+            let ck2 = getPlayerInfoOnlyName('ck_p2');
+            let silver = null;
+            if (gold) {
+                silver = (ck1 === gold) ? ck2 : ck1;
+            }
+            let bronze = getPlayerInfoOnlyName('bronze_champ');
+            let th3_1 = getPlayerInfoOnlyName('th3_p1');
+            let th3_2 = getPlayerInfoOnlyName('th3_p2');
+            let cons = null;
+            if (bronze) {
+                cons = (th3_1 === bronze) ? th3_2 : th3_1;
+            }
+
+            document.getElementById('lb-gold').innerText = gold ? gold : "Đang chờ kết quả...";
+            document.getElementById('lb-silver').innerText = silver ? silver : "Đang chờ kết quả...";
+            document.getElementById('lb-bronze').innerText = bronze ? bronze : "Đang chờ kết quả...";
+            document.getElementById('lb-cons').innerText = cons ? cons : "Đang chờ kết quả...";
+
+            startEndlessConfetti();
+            let modal = document.getElementById('leaderboardModal');
+            if(modal) {
+                modal.style.display = 'flex';
+            }
+
+            if (currentAudio) {
+                currentAudio.pause(); 
+                currentAudio.currentTime = 0;
+            }
+            
+            currentAudio = new Audio("NHẠC TRAO GIẢI THƯỞNG.mp3");
+            currentAudio.play().catch(function(error) {
+                console.log("Không tìm thấy nhạc giải thưởng trên web. Khi cô chạy trên máy tính và để chung thư mục sẽ chạy bình thường nhé!");
+            });
+        }
+
+        function closeLeaderboard() {
+            let modal = document.getElementById('leaderboardModal');
+            if(modal) {
+                modal.style.display = 'none';
+            }
+            
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+            stopEndlessConfetti();
+        }
+
+        // --- CÁC HÀM CHO GIẢI TRIỂN VỌNG ---
+        function showProspectModal() {
+            document.getElementById('prospectModal').style.display = 'flex';
+            adjustFontSize(document.getElementById('prospectNameInput')); // Tự động đo kích cỡ chữ khi mở
+            fireConfetti(); 
+            
+            // Bật nhạc trao giải
+            if (currentAudio) {
+                currentAudio.pause(); 
+                currentAudio.currentTime = 0;
+            }
+            // Cô nhớ đảm bảo file nhạc tên chính xác như bên dưới nha
+            currentAudio = new Audio("NHẠC TRAO GIẢI THƯỞNG.mp3");
+            currentAudio.play().catch(function(error) {
+                console.log("Không tìm thấy nhạc giải thưởng trên web.");
+            });
+        }
+
+        function closeProspectModal() {
+            document.getElementById('prospectModal').style.display = 'none';
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+        }
+
+        // Hàm tự động điều chỉnh kích thước chữ cho vừa khung
+        function adjustFontSize(el) {
+            let maxFontSize = 160; 
+            el.style.fontSize = maxFontSize + 'px';
+            
+            // Nếu chữ quá dài HOẶC quá cao (bị lẹm dấu) thì tự động giảm dần cỡ chữ xuống
+            while ((el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) && maxFontSize > 20) {
+                maxFontSize -= 2;
+                el.style.fontSize = maxFontSize + 'px';
+            }
+        }
+
+        // Lắng nghe sự kiện mỗi khi cô gõ phím để chạy hàm căn chỉnh
+        document.getElementById('prospectNameInput').addEventListener('input', function() {
+            adjustFontSize(this);
+        });
+
+    </script>
+</body>
+</html>
